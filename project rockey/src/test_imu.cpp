@@ -44,7 +44,7 @@ bool readIMU(int16_t &ax, int16_t &ay, int16_t &az, int16_t &gz) {
 void setup() {
   Serial.begin(115200);
   delay(1500);
-  Serial.println("=== Project Rocky: MPU-9250 IMU Bench Test ===");
+  Serial.println("=== Project Rocky: MPU-6050 IMU Bench Test ===");
 
   Wire.begin(SDA_PIN, SCL_PIN, 100000); // 100 kHz standard I2C
 
@@ -57,7 +57,7 @@ void setup() {
     if (Wire.endTransmission() == 0) {
       imuAddr = 0x69;
     } else {
-      Serial.println("ERROR: No IMU found at 0x68 or 0x69! Check SDA/SCL/3V3/GND.");
+      Serial.println("ERROR: No MPU-6050 found at 0x68 or 0x69! Check SDA/SCL/3V3/GND.");
       while (true) delay(1000);
     }
   }
@@ -66,19 +66,18 @@ void setup() {
   // 2. Check WHO_AM_I register (0x75)
   uint8_t whoAmI = readReg(imuAddr, 0x75);
   Serial.printf("WHO_AM_I: 0x%02X -> ", whoAmI);
-  if (whoAmI == 0x71)      Serial.println("Genuine MPU-9250");
-  else if (whoAmI == 0x73) Serial.println("Genuine MPU-9255");
-  else if (whoAmI == 0x70) Serial.println("MPU-6500 Clone (Totally fine for 6-axis indoor yaw!)");
-  else                     Serial.println("Unknown chip ID");
+  if (whoAmI == 0x68)      Serial.println("Genuine MPU-6050");
+  else if (whoAmI == 0x72) Serial.println("MPU-6050 Compatible Clone (Works fine!)");
+  else                     Serial.println("Other/Clone IMU ID");
 
-  // 3. Wake up IMU & set +/-250 deg/s gyro and +/-2g accel
+  // 3. Wake up MPU-6050 & configure +/-250 deg/s gyro and +/-2g accel
   writeReg(imuAddr, 0x6B, 0x00); // PWR_MGMT_1: Wake up
   delay(100);
   writeReg(imuAddr, 0x1B, 0x00); // GYRO_CONFIG: +/-250 deg/s (131 LSB/deg/s)
   writeReg(imuAddr, 0x1C, 0x00); // ACCEL_CONFIG: +/-2g (16384 LSB/g)
 
   // 4. Calibrate stationary gyro Z bias (keep sensor completely flat & still!)
-  Serial.println("Calibrating gyro bias... Keep IMU flat and still for 1 second.");
+  Serial.println("Calibrating gyro bias... Keep MPU-6050 flat and still for 1 second.");
   long gzSum = 0;
   int16_t ax, ay, az, gz;
   for (int i = 0; i < 500; i++) {
@@ -88,7 +87,7 @@ void setup() {
   }
   gzBias = gzSum / 500.0f;
   Serial.printf("Calibration done! Gyro Z Bias: %.2f LSB\n", gzBias);
-  Serial.println("Now rotate the board flat by 90 deg on your desk to test Yaw...\n");
+  Serial.println("Rotate the sensor flat by 90 deg on your desk to test Yaw...\n");
 
   lastMicros = micros();
 }
